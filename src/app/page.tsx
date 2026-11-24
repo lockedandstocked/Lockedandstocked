@@ -22,8 +22,8 @@ export default function Home() {
       {/* Sign-up buttons */}
       <section className="bg-page pb-10">
         <div className="mx-auto flex max-w-[720px] flex-col gap-3 px-4">
-          <ArrowButton href="/apply/student">Sign ups for students</ArrowButton>
-          <ArrowButton href="/apply/tutor">Sign ups for tutors</ArrowButton>
+          <ArrowButton href="/student-signup">Sign ups for students</ArrowButton>
+          <ArrowButton href="/become-a-mentor">Sign ups for tutors</ArrowButton>
         </div>
       </section>
 

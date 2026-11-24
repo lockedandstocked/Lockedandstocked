@@ -14,12 +14,12 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 bg-page">
       <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-end px-4 lg:justify-center">
-        <nav className="hidden items-center gap-11 lg:flex">
+        <nav className="hidden items-center gap-6 xl:gap-9 lg:flex">
           {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`text-xs uppercase tracking-[2px] transition hover:text-gold-ink ${active(item.href) ? "text-fg" : "text-muted"}`}
+              className={`whitespace-nowrap text-[11px] uppercase tracking-[1.6px] transition xl:text-xs xl:tracking-[2px] hover:text-gold-ink ${active(item.href) ? "text-fg" : "text-muted"}`}
             >
               {active(item.href) && <span aria-hidden>– </span>}
               {item.label}

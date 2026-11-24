@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 
 export function Container({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`mx-auto max-w-[1200px] px-4 sm:px-6 ${className}`}>{children}</div>;
+  // Use the page's own max width when one is passed, otherwise the default 1200px.
+  const width = /(^|\s)max-w-/.test(className) ? "" : "max-w-[1200px]";
+  return <div className={`mx-auto px-4 sm:px-6 ${width} ${className}`}>{children}</div>;
 }
 
 function Arrow() {

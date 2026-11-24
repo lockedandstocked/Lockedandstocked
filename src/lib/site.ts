@@ -15,6 +15,8 @@ export const nav = [
   { href: "/boarding-school", label: "Boarding School" },
   { href: "/tutoring", label: "Tutoring & Mentorship" },
   { href: "/team", label: "Executive Board" },
+  { href: "/student-signup", label: "Student Sign Up" },
+  { href: "/become-a-mentor", label: "Become a Mentor" },
   { href: "/about", label: "About" },
 ];
 

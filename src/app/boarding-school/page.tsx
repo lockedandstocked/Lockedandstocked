@@ -41,7 +41,7 @@ export default function BoardingSchool() {
               Xavier High School, Cheshire Academy, East Catholic High School and Church Farm School.
             </p>
           </div>
-          <ArrowButton href="/apply/student?program=boarding" tone="light" className="mt-10">
+          <ArrowButton href="/student-signup?program=boarding" tone="light" className="mt-10">
             Join the next cohort
           </ArrowButton>
         </Container>

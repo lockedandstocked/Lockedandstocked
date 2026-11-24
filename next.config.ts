@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
       { source: "/tutoring-&-mentorship", destination: "/tutoring", permanent: true },
       { source: "/executive-board", destination: "/team", permanent: true },
       { source: "/apply", destination: "/get-involved", permanent: false },
+      { source: "/apply/student", destination: "/student-signup", permanent: true },
+      { source: "/apply/tutor", destination: "/become-a-mentor", permanent: true },
     ];
   },
   async headers() {

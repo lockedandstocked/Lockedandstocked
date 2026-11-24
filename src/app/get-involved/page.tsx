@@ -8,13 +8,13 @@ const blocks = [
   {
     title: "Families and schools",
     body: "Connect us with students who want support. Our tutoring and mentorship are always free.",
-    href: "/apply/student",
+    href: "/student-signup",
     cta: "Sign ups for students",
   },
   {
     title: "Volunteers",
     body: "Become a tutor or mentor and help a student reach their next milestone.",
-    href: "/apply/tutor",
+    href: "/become-a-mentor",
     cta: "Sign ups for tutors",
   },
   {
