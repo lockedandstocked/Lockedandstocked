@@ -62,3 +62,7 @@ alter table public.tutors enable row level security;
 
 create index if not exists students_created_idx on public.students (created_at desc);
 create index if not exists tutors_created_idx on public.tutors (created_at desc);
+
+-- Let the website's server key (service_role) read and write these tables.
+grant usage on schema public to service_role;
+grant all on public.students, public.tutors to service_role;
