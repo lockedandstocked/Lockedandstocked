@@ -33,8 +33,8 @@ export default function About() {
         </div>
         <Photo
           file="about.jpg"
-          alt="Young man holding certificate with two adults on stage."
-          caption="Young man holding certificate with two adults on stage."
+          alt="Marcus McGregor Jr. holding a Certificate of Achievement beside Westchester County Executive Ken Jenkins."
+          caption="Marcus McGregor Jr., Founder and CEO of Locked and Stocked, receives a Certificate of Achievement from Westchester County Executive Ken Jenkins, recognizing Locked and Stocked’s impact on students in New York."
           grayscale
           className="aspect-[3/4] md:self-start"
         />
