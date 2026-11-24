@@ -1,103 +1,121 @@
 import Image from "next/image";
+import { ArrowButton, Container, Marquee, OutlineButton, Photo } from "@/components/ui";
+import { partners, site, stats } from "@/lib/site";
 
 export default function Home() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <>
+      {/* Logo hero, same as the original site */}
+      <section className="bg-page">
+        <div className="mx-auto max-w-[1000px] px-4 pb-8 pt-10 sm:pt-16">
+          <Image
+            src="/images/logo-hero.png"
+            alt="Locked and Stocked: Empowering Scholars"
+            width={1188}
+            height={670}
+            priority
+            className="h-auto w-full"
+          />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+      </section>
+
+      {/* Sign-up buttons */}
+      <section className="bg-page pb-10">
+        <div className="mx-auto flex max-w-[720px] flex-col gap-3 px-4">
+          <ArrowButton href="/apply/student">Sign ups for students</ArrowButton>
+          <ArrowButton href="/apply/tutor">Sign ups for tutors</ArrowButton>
+        </div>
+      </section>
+
+      <Marquee text="The future is yours" star={false} />
+
+      {/* Black intro + stats */}
+      <section className="bg-black text-on-dark">
+        <Container className="py-16 sm:py-20">
+          <div className="grid items-center gap-10 md:grid-cols-2">
+            <Photo file="home-students.jpg" alt="Locked and Stocked scholars together in a classroom" grayscale className="aspect-[4/3]" />
+            <div>
+              <h2 className="text-3xl sm:text-[38px]">Unlocking potential. Stocking the future.</h2>
+              <p className="mt-5 text-lg text-white/85">
+                Free tutoring, mentorship and resources that turn students from underrepresented communities into
+                tomorrow&apos;s leaders.
+              </p>
+              <ArrowButton href={`mailto:${site.contactEmail}`} tone="light" className="mt-7">
+                Get in touch
+              </ArrowButton>
+            </div>
+          </div>
+
+          <div className="mt-16 grid gap-10 sm:grid-cols-3">
+            {stats.map((s) => (
+              <div key={s.value}>
+                <p className="font-heading text-[32px] font-medium">{s.value}</p>
+                <p className="mt-2 text-white/85">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* Recognition */}
+      <section className="bg-page">
+        <Container className="py-16 text-center sm:py-20">
+          <h2 className="mx-auto max-w-4xl font-sans text-3xl font-bold leading-tight sm:text-4xl">
+            Recognized by Westchester County Executive Ken Jenkins for our impact in New York
+          </h2>
+        </Container>
+      </section>
+
+      {/* Who we work with + Why Locked and Stocked */}
+      <section className="bg-black text-on-dark">
+        <Container className="max-w-[1000px] py-16 sm:py-20">
+          <p className="text-[11px] font-bold uppercase tracking-[2px]">Who we work with</p>
+          <h2 className="mt-3 font-sans text-3xl font-bold leading-tight">
+            Trusted by 15+ schools and youth organizations across Hartford and New York City.
+          </h2>
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {partners.map((p) => (
+              <li key={p} className="grid min-h-16 place-items-center rounded-lg bg-white px-3 py-3 text-center text-sm font-semibold leading-snug text-fg">
+                {p}
+              </li>
+            ))}
+          </ul>
+
+          <h2 className="mb-10 mt-24 text-center text-3xl sm:text-[38px]">Why Locked and Stocked?</h2>
+          <div className="space-y-8 text-[17px] leading-relaxed text-white/90">
+            <div>
+              <h3 className="mb-3 font-sans text-lg font-bold">Our Mission</h3>
+              <p>
+                Locked and Stocked keeps students from underrepresented communities locked in on their goals and
+                stocked with the tutoring, mentorship, resources and opportunities they need at every step, from
+                middle school to college and into their careers.
+              </p>
+            </div>
+            <div>
+              <h3 className="mb-3 font-sans text-lg font-bold">Our Vision</h3>
+              <p>
+                A world where every student, whatever their zip code, has a mentor who looks like them, the tools to
+                succeed, and a path to lead, and then comes back to lift up the next generation in the communities
+                that raised them.
+              </p>
+            </div>
+            <div>
+              <h3 className="mb-3 font-sans text-lg font-bold">How can you help?</h3>
+              <ul className="space-y-1">
+                <li>Families and schools: connect us with students who want support. Our tutoring and mentorship are always free.</li>
+                <li>Volunteers: become a tutor or mentor and help a student reach their next milestone.</li>
+                <li>
+                  Donors and partners: donate school supplies, laptops or funds, or bring Locked and Stocked to your
+                  school or program as we grow from Hartford to New York City to Boston.
+                </li>
+              </ul>
+            </div>
+            <div className="pt-2">
+              <OutlineButton href="/get-involved">Get involved</OutlineButton>
+            </div>
+          </div>
+        </Container>
+      </section>
+    </>
   );
 }

@@ -1,26 +1,83 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Matches the original lockedandstocked.com look: white pages, black sections, gold accents. */
+@theme {
+  --color-page: #ffffff;
+  --color-surface: #f7f7f7;
+  --color-surface-2: #efefef;
+  --color-line: #dbdbdb;
+  --color-fg: #161616;
+  --color-muted: #595959;
+  --color-dark: #161616;
+  --color-on-dark: #ffffff;
+  --color-gold: #f4d35e;
+  --color-gold-ink: #8a742c;
+  --color-cream: #fcf8ed;
+  --font-logo: "Cinzel", Georgia, serif;
+  --font-heading: "Work Sans", system-ui, sans-serif;
+  --font-sans: "Source Sans 3", "Source Sans Pro", Arial, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-page);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    letter-spacing: 0.023em;
+    line-height: 1.2;
+  }
+}
+
+::selection {
+  background: var(--color-gold);
+  color: var(--color-fg);
+}
+
+/* "THE FUTURE IS YOURS" scrolling banner */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee-track {
+  animation: marquee 40s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+}
+
+.field {
+  width: 100%;
+  border-radius: 0;
+  border: 1px solid var(--color-line);
+  background: #fff;
+  padding: 0.75rem 0.9rem;
+  color: var(--color-fg);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field:focus {
+  border-color: var(--color-fg);
+  box-shadow: 0 0 0 3px rgba(244, 211, 94, 0.6);
+}
+.field::placeholder {
+  color: #8f8f8f;
+}
+select.field {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #595959 50%), linear-gradient(135deg, #595959 50%, transparent 50%);
+  background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }

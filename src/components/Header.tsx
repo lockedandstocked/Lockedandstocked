@@ -1,0 +1,59 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { nav } from "@/lib/site";
+
+export function Header() {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  if (pathname.startsWith("/admin")) return null;
+  const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
+  return (
+    <header className="sticky top-0 z-50 bg-page">
+      <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-end px-4 lg:justify-center">
+        <nav className="hidden items-center gap-11 lg:flex">
+          {nav.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`text-xs uppercase tracking-[2px] transition hover:text-gold-ink ${active(item.href) ? "text-fg" : "text-muted"}`}
+            >
+              {active(item.href) && <span aria-hidden>– </span>}
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <button
+          type="button"
+          aria-label="Toggle menu"
+          aria-expanded={open}
+          className="p-2 text-fg lg:hidden"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
+      </div>
+
+      {open && (
+        <nav className="border-t border-line bg-page px-4 pb-4 lg:hidden">
+          {nav.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setOpen(false)}
+              className={`block border-b border-line py-4 text-sm uppercase tracking-[2px] last:border-0 ${active(item.href) ? "text-fg" : "text-muted"}`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </header>
+  );
+}
