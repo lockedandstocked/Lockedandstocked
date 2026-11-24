@@ -81,3 +81,8 @@ select.field {
   background-size: 5px 5px;
   background-repeat: no-repeat;
 }
+
+@keyframes fadein {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}
