@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
       { source: "/tutoring-%26-mentorship", destination: "/tutoring", permanent: true },
       { source: "/tutoring-&-mentorship", destination: "/tutoring", permanent: true },
       { source: "/executive-board", destination: "/team", permanent: true },
+      { source: "/our-backstory", destination: "/about", permanent: true },
+      { source: "/home", destination: "/", permanent: true },
       { source: "/apply", destination: "/get-involved", permanent: false },
       { source: "/apply/student", destination: "/student-signup", permanent: true },
       { source: "/apply/tutor", destination: "/become-a-mentor", permanent: true },
