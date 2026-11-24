@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useEffect } from "react";
 import { submitStudent, type FormState } from "@/app/apply/actions";
 import { Chips, cityOptions, Consent, Field, Honeypot, Input, programOptions, Section, Select, Success } from "./fields";
 
@@ -11,6 +11,21 @@ const grades = ["4", "5", "6", "7", "8", "9", "10", "11", "12"].map((g) => ({ va
 export function StudentForm({ program }: { program?: string }) {
   const [state, action, pending] = useActionState(submitStudent, initial);
   const e = state.errors ?? {};
+
+  // After submitting: on success scroll up to the thank-you message; on a field error jump to the first
+  // field that needs fixing. Other errors stay where they are, right above the submit button.
+  useEffect(() => {
+    if (state.ok) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const first = Object.keys(state.errors ?? {})[0];
+    if (first) {
+      const el = document.getElementById(first) ?? document.querySelector<HTMLElement>(`[name="${first}"]`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus({ preventScroll: true });
+    }
+  }, [state]);
 
   if (state.ok) {
     return (
@@ -30,7 +45,6 @@ export function StudentForm({ program }: { program?: string }) {
         ev.preventDefault();
         const fd = new FormData(ev.currentTarget);
         startTransition(() => action(fd));
-        window.scrollTo({ top: 0, behavior: "smooth" });
       }}
     >
       <Honeypot />
