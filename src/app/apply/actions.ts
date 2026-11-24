@@ -1,5 +1,6 @@
 "use server";
 
+import { sendStudentEmails, sendTutorEmails } from "@/lib/email";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type FormState = { ok: boolean; message: string; errors?: Record<string, string> };
@@ -47,7 +48,7 @@ export async function submitStudent(_prev: FormState, fd: FormData): Promise<For
   if (fd.get("guardian_consent") !== "on") errors.guardian_consent = "A parent or guardian must agree";
   if (Object.keys(errors).length) return { ok: false, message: "Please fix the highlighted fields.", errors };
 
-  return save("students", {
+  const row = {
     submitted_by: text(fd, "submitted_by"),
     student_first_name: text(fd, "student_first_name", 100),
     student_last_name: text(fd, "student_last_name", 100),
@@ -64,7 +65,11 @@ export async function submitStudent(_prev: FormState, fd: FormData): Promise<For
     referral_source: text(fd, "referral_source", 200) || null,
     notes: text(fd, "notes", 2000) || null,
     guardian_consent: true,
-  });
+  };
+  const result = await save("students", row);
+  // Thank-you email to the family/mentor and an alert to the team, only once the sign-up is saved.
+  if (result.ok) await sendStudentEmails(row);
+  return result;
 }
 
 export async function submitTutor(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -79,7 +84,7 @@ export async function submitTutor(_prev: FormState, fd: FormData): Promise<FormS
   if (fd.get("agreed_to_policy") !== "on") errors.agreed_to_policy = "Required to volunteer with students";
   if (Object.keys(errors).length) return { ok: false, message: "Please fix the highlighted fields.", errors };
 
-  return save("tutors", {
+  const row = {
     first_name: text(fd, "first_name", 100),
     last_name: text(fd, "last_name", 100),
     email,
@@ -95,5 +100,9 @@ export async function submitTutor(_prev: FormState, fd: FormData): Promise<FormS
     motivation: text(fd, "motivation", 2000) || null,
     referral_source: text(fd, "referral_source", 200) || null,
     agreed_to_policy: true,
-  });
+  };
+  const result = await save("tutors", row);
+  // Thank-you email to the family/mentor and an alert to the team, only once the sign-up is saved.
+  if (result.ok) await sendTutorEmails(row);
+  return result;
 }
