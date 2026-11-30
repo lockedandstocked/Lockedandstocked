@@ -67,6 +67,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </div>
           <div className="flex items-center gap-4 text-sm text-muted">
             <span className="hidden sm:inline">{user.email}</span>
+            <Link href="/admin/accounts" className="font-semibold text-fg underline underline-offset-2">Portal accounts</Link>
             <form action={signOut}><button className="hover:text-gold-ink">Sign out</button></form>
           </div>
         </div>
@@ -165,6 +166,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   <label className="block text-xs uppercase tracking-wider text-muted">Staff notes</label>
                   <textarea name="staff_notes" defaultValue={(r.staff_notes as string) ?? ""} rows={3} className="field" />
                   <button className="rounded-full bg-dark px-5 py-2 text-sm font-medium text-on-dark hover:bg-black">Save</button>
+                  {tab === "students" && (
+                    <Link href={`/portal/students/${r.id}`} className="ml-3 text-sm underline underline-offset-2">Open in portal →</Link>
+                  )}
                 </form>
               </div>
             </details>

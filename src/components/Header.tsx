@@ -13,8 +13,8 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-page">
-      <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-end px-4 lg:justify-center">
-        <nav className="hidden items-center gap-6 xl:gap-9 lg:flex">
+      <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-end px-4 xl:justify-center">
+        <nav className="hidden items-center gap-7 xl:flex">
           {nav.map((item) => (
             <Link
               key={item.href}
@@ -25,13 +25,27 @@ export function Header() {
               {item.label}
             </Link>
           ))}
+          <Link
+            href="/portal"
+            className={`whitespace-nowrap border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[1.6px] transition xl:text-xs xl:tracking-[2px] ${
+              pathname.startsWith("/portal") ? "border-dark bg-dark text-on-dark" : "border-fg text-fg hover:bg-dark hover:text-on-dark"
+            }`}
+          >
+            Log In
+          </Link>
         </nav>
 
+        <Link
+          href="/portal"
+          className="mr-2 border border-fg px-3 py-1.5 text-[11px] font-bold uppercase tracking-[1.6px] xl:hidden"
+        >
+          Log In
+        </Link>
         <button
           type="button"
           aria-label="Toggle menu"
           aria-expanded={open}
-          className="p-2 text-fg lg:hidden"
+          className="p-2 text-fg xl:hidden"
           onClick={() => setOpen((o) => !o)}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -41,7 +55,7 @@ export function Header() {
       </div>
 
       {open && (
-        <nav className="border-t border-line bg-page px-4 pb-4 lg:hidden">
+        <nav className="border-t border-line bg-page px-4 pb-4 xl:hidden">
           {nav.map((item) => (
             <Link
               key={item.href}

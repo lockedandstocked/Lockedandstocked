@@ -134,3 +134,28 @@ ${table([
     send([NOTIFY], `New mentor application: ${name}`, alert, typeof r.email === "string" ? r.email : REPLY_TO),
   ]);
 }
+
+const portalRole: Record<string, string> = { student: "Student", guardian: "Parent / guardian", tutor: "Tutor / mentor" };
+
+/** Tells the team a new portal account is waiting for approval. */
+export async function sendAccountPendingAlert(p: { full_name: string; email: string; role: string; details: string | null }) {
+  const html = layout(`
+<p style="margin-top:0"><strong>New portal account waiting for approval:</strong> ${esc(p.full_name)}</p>
+${table([
+  ["Role", portalRole[p.role] ?? p.role],
+  ["Email", p.email],
+  ["Details they gave", p.details],
+])}
+<p><a href="${SITE}/admin/accounts" style="color:#161616;font-weight:bold">Review and approve →</a></p>`);
+  await send([NOTIFY], `Portal account to approve: ${p.full_name}`, html);
+}
+
+/** Tells someone their portal account is ready. */
+export async function sendAccountApprovedEmail(p: { full_name: string; email: string }) {
+  const html = layout(`
+<p style="margin-top:0">Hi ${esc(p.full_name)},</p>
+<p>Good news: your Locked and Stocked portal account has been approved. You can now log in to see pairings, assignments, documents and feedback.</p>
+<p><a href="${SITE}/portal" style="display:inline-block;background:#161616;color:#ffffff;padding:12px 20px;text-decoration:none;font-weight:bold;letter-spacing:1px">LOG IN TO THE PORTAL</a></p>
+<p style="margin-bottom:0">With gratitude,<br><strong>The Locked and Stocked Team</strong></p>`);
+  await send([p.email], "Your Locked and Stocked portal account is ready", html);
+}
