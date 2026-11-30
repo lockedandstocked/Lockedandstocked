@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminUser } from "@/lib/supabase/server";
 import { signOut } from "./auth-actions";
+import { AddStudentForm, AddTutorForm, DeleteButton } from "./AdminForms";
 import { updateRecord } from "./data-actions";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
@@ -116,6 +117,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           {(sp.city || sp.status || sp.q) && <> · <Link href={qs({ city: undefined, status: undefined, q: undefined })} className="text-gold-ink">clear filters</Link></>}
         </p>
 
+        {tab === "students" ? (
+          <AddStudentForm tutors={allTutors.map((t) => ({ id: t.id as string, name: `${t.first_name} ${t.last_name} · ${t.city}` }))} />
+        ) : (
+          <AddTutorForm />
+        )}
+
         <div className="space-y-3">
           {rows.length === 0 && <div className="rounded-xl border border-dashed border-line p-10 text-center text-muted">No sign-ups yet.</div>}
           {rows.map((r) => (
@@ -170,6 +177,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     <Link href={`/portal/students/${r.id}`} className="ml-3 text-sm underline underline-offset-2">Open in portal →</Link>
                   )}
                 </form>
+                <div className="border-t border-line pt-3 md:col-span-2">
+                  <DeleteButton
+                    table={tab}
+                    id={r.id as string}
+                    name={tab === "students" ? `${r.student_first_name} ${r.student_last_name}` : `${r.first_name} ${r.last_name}`}
+                  />
+                </div>
               </div>
             </details>
           ))}
