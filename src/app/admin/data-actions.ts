@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { sendPairingEmails } from "@/lib/email";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminUser } from "@/lib/supabase/server";
 
@@ -18,11 +19,30 @@ export async function updateRecord(fd: FormData) {
   if (!(STATUSES[table] as readonly string[]).includes(status)) throw new Error("Bad status");
 
   const patch: Record<string, unknown> = { status, staff_notes };
-  if (table === "students") patch.assigned_tutor = String(fd.get("assigned_tutor") ?? "") || null;
+  let previousTutor: string | null = null;
+  if (table === "students") {
+    patch.assigned_tutor = String(fd.get("assigned_tutor") ?? "") || null;
+    const { data } = await supabaseAdmin()!.from("students").select("assigned_tutor").eq("id", id).maybeSingle();
+    previousTutor = (data?.assigned_tutor as string | null) ?? null;
+  }
 
   const { error } = await supabaseAdmin()!.from(table).update(patch).eq("id", id);
   if (error) throw new Error(error.message);
+  // Only email when the student gets a new (different) tutor, not on every save.
+  if (table === "students" && patch.assigned_tutor && patch.assigned_tutor !== previousTutor) {
+    await notifyPairing(id, patch.assigned_tutor as string);
+  }
   revalidatePath("/admin");
+}
+
+/** Emails the student's family and the tutor when a new pairing is made. Never blocks the save. */
+async function notifyPairing(studentId: string, tutorId: string) {
+  const db = supabaseAdmin()!;
+  const [{ data: student }, { data: tutor }] = await Promise.all([
+    db.from("students").select("*").eq("id", studentId).maybeSingle(),
+    db.from("tutors").select("first_name, last_name, email, school, subjects, languages").eq("id", tutorId).maybeSingle(),
+  ]);
+  if (student && tutor) await sendPairingEmails(student, tutor);
 }
 
 /* ---------- Manually add or remove people ---------- */
@@ -50,7 +70,7 @@ export async function addStudent(_prev: AddState, fd: FormData): Promise<AddStat
   const programs = fd.getAll("programs").map(String).filter((p) => ["tutoring", "mentorship", "boarding", "summer"].includes(p));
   const submittedBy = val(fd, "submitted_by", 10);
   const tutor = val(fd, "assigned_tutor", 40);
-  const { error } = await supabaseAdmin()!.from("students").insert({
+  const { data: created, error } = await supabaseAdmin()!.from("students").insert({
     submitted_by: ["parent", "student", "school"].includes(submittedBy) ? submittedBy : "parent",
     student_first_name: first,
     student_last_name: last,
@@ -67,10 +87,11 @@ export async function addStudent(_prev: AddState, fd: FormData): Promise<AddStat
     assigned_tutor: UUID.test(tutor) ? tutor : null,
     status: UUID.test(tutor) ? "matched" : "new",
     staff_notes: ["Added manually by staff.", val(fd, "staff_notes", 2000)].filter(Boolean).join(" "),
-  });
+  }).select("id").single();
   if (error) return { message: error.message };
+  if (UUID.test(tutor) && created) await notifyPairing(created.id as string, tutor);
   revalidatePath("/admin");
-  return { ok: true, message: `Added ${first} ${last}.` };
+  return { ok: true, message: `Added ${first} ${last}${UUID.test(tutor) ? " and emailed the pairing" : ""}.` };
 }
 
 export async function addTutor(_prev: AddState, fd: FormData): Promise<AddState> {

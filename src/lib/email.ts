@@ -159,3 +159,66 @@ export async function sendAccountApprovedEmail(p: { full_name: string; email: st
 <p style="margin-bottom:0">With gratitude,<br><strong>The Locked and Stocked Team</strong></p>`);
   await send([p.email], "Your Locked and Stocked portal account is ready", html);
 }
+
+type PairStudent = {
+  id: string;
+  student_first_name: string;
+  student_last_name: string;
+  grade: string;
+  school: string | null;
+  city: string;
+  programs: string[];
+  subjects: string | null;
+  languages: string | null;
+  guardian_name: string;
+  guardian_email: string;
+  guardian_phone: string | null;
+  student_email: string | null;
+};
+type PairTutor = { first_name: string; last_name: string; email: string; school: string; subjects: string | null; languages: string | null };
+
+/** Introduces a newly paired student (and their family) and tutor to each other. */
+export async function sendPairingEmails(s: PairStudent, t: PairTutor) {
+  const student = `${s.student_first_name} ${s.student_last_name}`;
+  const tutor = `${t.first_name} ${t.last_name}`;
+  const family = [s.guardian_email, s.student_email].filter((e): e is string => !!e && e.includes("@"));
+
+  const toFamily = layout(`
+<p style="margin-top:0">Hi ${esc(s.guardian_name || s.student_first_name)}${s.guardian_name ? ` and ${esc(s.student_first_name)}` : ""},</p>
+<p>Great news: <strong>${esc(s.student_first_name)}</strong> has been matched with a Locked and Stocked tutor and mentor!</p>
+${table([
+  ["Tutor / mentor", tutor],
+  ["School", t.school],
+  ["Email", t.email],
+  ["Subjects", t.subjects],
+  ["Languages", t.languages],
+])}
+<p>${esc(t.first_name)} will reach out soon to set up your first session. You can also email them directly at <a href="mailto:${esc(t.email)}" style="color:#161616">${esc(t.email)}</a>.</p>
+<p>Assignments, documents and feedback will live in the Locked and Stocked portal. If you don't have an account yet, create one and we'll approve it.</p>
+<p><a href="${SITE}/portal" style="display:inline-block;background:#161616;color:#ffffff;padding:12px 20px;text-decoration:none;font-weight:bold;letter-spacing:1px">OPEN THE PORTAL</a></p>
+<p style="margin-bottom:0">With gratitude,<br><strong>The Locked and Stocked Team</strong></p>`);
+
+  const toTutor = layout(`
+<p style="margin-top:0">Hi ${esc(t.first_name)},</p>
+<p>Thank you for mentoring with Locked and Stocked! You've been paired with a new student: <strong>${esc(student)}</strong>.</p>
+${table([
+  ["Grade", s.grade],
+  ["School", s.school],
+  ["City", s.city],
+  ["Programs", programs(s.programs)],
+  ["Subjects / goals", s.subjects],
+  ["Languages", s.languages],
+  ["Parent / guardian", s.guardian_name],
+  ["Family email", s.guardian_email],
+  ["Family phone", s.guardian_phone],
+  ["Student email", s.student_email],
+])}
+<p>Please reach out to the family within the next few days to introduce yourself and schedule your first session. Remember to include the parent or guardian on messages.</p>
+<p><a href="${SITE}/portal/students/${s.id}" style="display:inline-block;background:#161616;color:#ffffff;padding:12px 20px;text-decoration:none;font-weight:bold;letter-spacing:1px">OPEN ${esc(s.student_first_name.toUpperCase())}'S PORTAL PAGE</a></p>
+<p style="margin-bottom:0">With gratitude,<br><strong>The Locked and Stocked Team</strong></p>`);
+
+  await Promise.all([
+    family.length ? send(family, `${s.student_first_name} has been matched with a tutor!`, toFamily) : Promise.resolve(),
+    send([t.email], `You've been paired with ${student}`, toTutor),
+  ]);
+}
