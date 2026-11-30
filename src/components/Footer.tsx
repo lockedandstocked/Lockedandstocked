@@ -28,6 +28,7 @@ export function Footer() {
         <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
           <Link href="/student-signup" className="underline-offset-4 hover:underline">Student Sign Up</Link>
           <Link href="/become-a-mentor" className="underline-offset-4 hover:underline">Become a Mentor</Link>
+          <Link href="/eligibility-privacy" className="underline-offset-4 hover:underline">Eligibility &amp; Privacy</Link>
           <a href={`mailto:${site.email}`} className="underline-offset-4 hover:underline">{site.email}</a>
         </div>
         <div className="mt-10 space-y-3 text-left text-[11px] font-bold uppercase tracking-[0.2em] text-fg/80">

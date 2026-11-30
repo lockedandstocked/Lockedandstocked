@@ -107,7 +107,7 @@ export function SignupForm() {
         <div>
           <label className="flex cursor-pointer items-start gap-3 border border-line bg-cream p-4 text-[15px]">
             <input type="checkbox" name="age_ok" className="mt-1 h-4 w-4 shrink-0 accent-[#161616]" />
-            <span>I am 13 or older, or a parent or guardian is helping me create this account.</span>
+            <span>I am 13 or older. The portal is for students 13 and older.</span>
           </label>
           {e.age_ok && <p className="mt-1.5 text-xs text-red-700">{e.age_ok}</p>}
         </div>

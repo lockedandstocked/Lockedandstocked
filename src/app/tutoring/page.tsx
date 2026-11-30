@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { AgeNotice } from "@/components/AgeNotice";
 import { Container, Marquee } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Tutoring & Mentorship" };
@@ -77,6 +78,7 @@ export default function Tutoring() {
             <WideButton href="/student-signup?program=tutoring">Become a member</WideButton>
             <WideButton href="/become-a-mentor">Become a tutor</WideButton>
           </div>
+          <AgeNotice tone="dark" className="mt-8 text-left" />
         </Container>
       </section>
 

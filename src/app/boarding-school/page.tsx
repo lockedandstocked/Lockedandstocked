@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AgeNotice } from "@/components/AgeNotice";
 import { ArrowButton, Container, Marquee, Photo } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Boarding School" };
@@ -41,7 +42,8 @@ export default function BoardingSchool() {
               Xavier High School, Cheshire Academy, East Catholic High School and Church Farm School.
             </p>
           </div>
-          <ArrowButton href="/student-signup?program=boarding" tone="light" className="mt-10">
+          <AgeNotice tone="dark" className="mx-auto mt-10 max-w-3xl text-left" />
+          <ArrowButton href="/student-signup?program=boarding" tone="light" className="mt-8">
             Join the next cohort
           </ArrowButton>
         </Container>

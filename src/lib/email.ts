@@ -23,6 +23,15 @@ const programNames: Record<string, string> = {
   boarding: "Boarding school applications",
   summer: "Summer Program",
 };
+const isEmail = (v: unknown): v is string => typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+/** Students come first: email the student, copy the parent/guardian when there is one. */
+function studentFirst(studentEmail: unknown, guardianEmail: unknown) {
+  const to = isEmail(studentEmail) ? [studentEmail] : isEmail(guardianEmail) ? [guardianEmail] : [];
+  const cc = isEmail(studentEmail) && isEmail(guardianEmail) && guardianEmail !== studentEmail ? [guardianEmail] : [];
+  return { to, cc };
+}
+
 const programs = (v: unknown) => (Array.isArray(v) ? v.map((p) => programNames[p] ?? p).join(", ") : "");
 
 function layout(body: string) {
@@ -46,7 +55,7 @@ function table(rows: [string, unknown][]) {
     .join("")}</table>`;
 }
 
-async function send(to: string[], subject: string, html: string, replyTo = REPLY_TO) {
+async function send(to: string[], subject: string, html: string, replyTo = REPLY_TO, cc: string[] = []) {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.log(`[email] RESEND_API_KEY not set; skipped "${subject}"`);
@@ -56,7 +65,7 @@ async function send(to: string[], subject: string, html: string, replyTo = REPLY
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: FROM, to, subject, html, reply_to: replyTo }),
+      body: JSON.stringify({ from: FROM, to, subject, html, reply_to: replyTo, ...(cc.length ? { cc } : {}) }),
     });
     if (!res.ok) console.error(`[email] "${subject}" failed: ${res.status} ${await res.text()}`);
   } catch (err) {
@@ -66,18 +75,19 @@ async function send(to: string[], subject: string, html: string, replyTo = REPLY
 
 export async function sendStudentEmails(r: Row) {
   const student = `${r.student_first_name} ${r.student_last_name}`;
-  const to = [r.guardian_email, r.student_email].filter((e): e is string => typeof e === "string" && e.length > 0);
+  const { to, cc } = studentFirst(r.student_email, r.guardian_email);
 
   const thanks = layout(`
-<p style="margin-top:0">Hi ${esc(r.guardian_name)},</p>
-<p>Thank you for signing up <strong>${esc(student)}</strong> with Locked and Stocked! We're so glad to have you in our family.</p>
-<p>We received the sign-up for <strong>${esc(programs(r.programs))}</strong>. A member of our team will reach out within a few days to talk about next steps and match ${esc(r.student_first_name)} with a tutor or mentor.</p>
+<p style="margin-top:0">Hi ${esc(r.student_first_name)},</p>
+<p>Thank you for signing up with Locked and Stocked! We're so glad to have you in our family.</p>
+<p>We received your sign-up for <strong>${esc(programs(r.programs))}</strong>. A member of our team will reach out within a few days to talk about next steps and match you with a tutor or mentor.</p>
 <p>All of our programs are always free. If you have any questions in the meantime, just reply to this email.</p>
 <p style="margin-bottom:0">With gratitude,<br><strong>The Locked and Stocked Team</strong></p>`);
 
   const alert = layout(`
 <p style="margin-top:0"><strong>New student sign-up:</strong> ${esc(student)}</p>
 ${table([
+  ["Student email", r.student_email],
   ["Submitted by", r.submitted_by],
   ["Grade", r.grade],
   ["School", r.school],
@@ -88,15 +98,14 @@ ${table([
   ["Parent / guardian", r.guardian_name],
   ["Guardian email", r.guardian_email],
   ["Guardian phone", r.guardian_phone],
-  ["Student email", r.student_email],
   ["Heard about us", r.referral_source],
   ["Notes", r.notes],
 ])}
 <p><a href="${SITE}/admin" style="color:#161616;font-weight:bold">Open the staff dashboard →</a></p>`);
 
   await Promise.all([
-    to.length ? send(to, "Thank you for signing up with Locked and Stocked!", thanks) : Promise.resolve(),
-    send([NOTIFY], `New student sign-up: ${student}`, alert, typeof r.guardian_email === "string" ? r.guardian_email : REPLY_TO),
+    to.length ? send(to, "Thank you for signing up with Locked and Stocked!", thanks, REPLY_TO, cc) : Promise.resolve(),
+    send([NOTIFY], `New student sign-up: ${student}`, alert, to[0] ?? REPLY_TO),
   ]);
 }
 
@@ -181,11 +190,14 @@ type PairTutor = { first_name: string; last_name: string; email: string; school:
 export async function sendPairingEmails(s: PairStudent, t: PairTutor) {
   const student = `${s.student_first_name} ${s.student_last_name}`;
   const tutor = `${t.first_name} ${t.last_name}`;
-  const family = [s.guardian_email, s.student_email].filter((e): e is string => !!e && e.includes("@"));
+  const { to, cc } = studentFirst(s.student_email, s.guardian_email);
+  // An adult is always copied on a tutor–student introduction: the parent if we have one, otherwise our team.
+  const familyCc = cc.length ? cc : [NOTIFY];
+  const hasGuardian = isEmail(s.guardian_email);
 
-  const toFamily = layout(`
-<p style="margin-top:0">Hi ${esc(s.guardian_name || s.student_first_name)}${s.guardian_name ? ` and ${esc(s.student_first_name)}` : ""},</p>
-<p>Great news: <strong>${esc(s.student_first_name)}</strong> has been matched with a Locked and Stocked tutor and mentor!</p>
+  const toStudent = layout(`
+<p style="margin-top:0">Hi ${esc(s.student_first_name)},</p>
+<p>Great news: you've been matched with a Locked and Stocked tutor and mentor!</p>
 ${table([
   ["Tutor / mentor", tutor],
   ["School", t.school],
@@ -194,7 +206,7 @@ ${table([
   ["Languages", t.languages],
 ])}
 <p>${esc(t.first_name)} will reach out soon to set up your first session. You can also email them directly at <a href="mailto:${esc(t.email)}" style="color:#161616">${esc(t.email)}</a>.</p>
-<p>Assignments, documents and feedback will live in the Locked and Stocked portal. If you don't have an account yet, create one and we'll approve it.</p>
+<p>Your assignments, documents and feedback will live in the Locked and Stocked portal. If you don't have an account yet, create one and we'll approve it.</p>
 <p><a href="${SITE}/portal" style="display:inline-block;background:#161616;color:#ffffff;padding:12px 20px;text-decoration:none;font-weight:bold;letter-spacing:1px">OPEN THE PORTAL</a></p>
 <p style="margin-bottom:0">With gratitude,<br><strong>The Locked and Stocked Team</strong></p>`);
 
@@ -202,6 +214,7 @@ ${table([
 <p style="margin-top:0">Hi ${esc(t.first_name)},</p>
 <p>Thank you for mentoring with Locked and Stocked! You've been paired with a new student: <strong>${esc(student)}</strong>.</p>
 ${table([
+  ["Student email", s.student_email],
   ["Grade", s.grade],
   ["School", s.school],
   ["City", s.city],
@@ -209,16 +222,19 @@ ${table([
   ["Subjects / goals", s.subjects],
   ["Languages", s.languages],
   ["Parent / guardian", s.guardian_name],
-  ["Family email", s.guardian_email],
-  ["Family phone", s.guardian_phone],
-  ["Student email", s.student_email],
+  ["Parent email", s.guardian_email],
+  ["Parent phone", s.guardian_phone],
 ])}
-<p>Please reach out to the family within the next few days to introduce yourself and schedule your first session. Remember to include the parent or guardian on messages.</p>
+<p>Please email ${esc(s.student_first_name)} within the next few days to introduce yourself and schedule your first session. ${
+    hasGuardian
+      ? "Please copy their parent or guardian on your messages."
+      : `No parent or guardian is listed, so please copy <a href="mailto:${NOTIFY}" style="color:#161616">${NOTIFY}</a> on your messages.`
+  }</p>
 <p><a href="${SITE}/portal/students/${s.id}" style="display:inline-block;background:#161616;color:#ffffff;padding:12px 20px;text-decoration:none;font-weight:bold;letter-spacing:1px">OPEN ${esc(s.student_first_name.toUpperCase())}'S PORTAL PAGE</a></p>
 <p style="margin-bottom:0">With gratitude,<br><strong>The Locked and Stocked Team</strong></p>`);
 
   await Promise.all([
-    family.length ? send(family, `${s.student_first_name} has been matched with a tutor!`, toFamily) : Promise.resolve(),
+    to.length ? send(to, `You've been matched with a tutor, ${s.student_first_name}!`, toStudent, REPLY_TO, familyCc) : Promise.resolve(),
     send([t.email], `You've been paired with ${student}`, toTutor),
   ]);
 }

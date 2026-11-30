@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AgeNotice } from "@/components/AgeNotice";
 import { Container, Marquee } from "@/components/ui";
 import { StudentForm } from "@/components/forms/StudentForm";
 
@@ -16,12 +17,13 @@ export default async function StudentSignup({ searchParams }: { searchParams: Pr
           <p className="text-[11px] font-bold uppercase tracking-[2px] text-gold">Always free</p>
           <h1 className="mt-3 font-sans text-3xl font-bold sm:text-[40px]">Student Sign Up</h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-white/85">
-            Free tutoring in grades 5–12, mentorship from students who share your background, summer programming and
-            boarding school application support. Takes about 3 minutes.
+            Free tutoring, mentorship from students who share your background, summer programming and boarding school
+            application support, for students 13 and older. Takes about 3 minutes.
           </p>
         </Container>
       </section>
       <Container className="max-w-3xl py-14">
+        <AgeNotice className="mb-8" />
         <StudentForm program={program} />
       </Container>
       <Marquee text="Welcome to Locked and Stocked" tone="dark" star={false} />

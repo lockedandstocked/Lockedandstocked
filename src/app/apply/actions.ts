@@ -38,14 +38,17 @@ export async function submitStudent(_prev: FormState, fd: FormData): Promise<For
   if (text(fd, "website")) return { ok: true, message: "" };
 
   const errors: Record<string, string> = {};
-  required(fd, ["submitted_by", "student_first_name", "student_last_name", "grade", "city", "guardian_name", "guardian_email"], errors);
+  required(fd, ["submitted_by", "student_first_name", "student_last_name", "student_email", "grade", "city"], errors);
   const guardianEmail = text(fd, "guardian_email").toLowerCase();
   if (guardianEmail && !EMAIL.test(guardianEmail)) errors.guardian_email = "Enter a valid email";
   const studentEmail = text(fd, "student_email").toLowerCase();
   if (studentEmail && !EMAIL.test(studentEmail)) errors.student_email = "Enter a valid email";
+  if (!["7", "8", "9", "10", "11", "12"].includes(text(fd, "grade"))) errors.grade = "Choose grade 7–12";
   const programs = fd.getAll("programs").map(String).slice(0, 10);
   if (programs.length === 0) errors.programs = "Pick at least one";
-  if (fd.get("guardian_consent") !== "on") errors.guardian_consent = "A parent or guardian must agree";
+  // Online programs are for students 13 and older only.
+  if (fd.get("age_13") !== "on") errors.age_13 = "Our online programs are for students 13 and older";
+  if (fd.get("guardian_consent") !== "on") errors.guardian_consent = "Please agree so we can contact you";
   if (Object.keys(errors).length) return { ok: false, message: "Please fix the highlighted fields.", errors };
 
   const row = {
@@ -59,9 +62,9 @@ export async function submitStudent(_prev: FormState, fd: FormData): Promise<For
     subjects: text(fd, "subjects") || null,
     languages: text(fd, "languages", 200) || null,
     guardian_name: text(fd, "guardian_name", 200),
-    guardian_email: guardianEmail,
+    guardian_email: guardianEmail, // may be blank: parent info is optional
     guardian_phone: text(fd, "guardian_phone", 40) || null,
-    student_email: studentEmail || null,
+    student_email: studentEmail,
     referral_source: text(fd, "referral_source", 200) || null,
     notes: text(fd, "notes", 2000) || null,
     guardian_consent: true,
