@@ -16,7 +16,10 @@ export function PortalBar({ viewer }: { viewer: Viewer }) {
         </div>
         <div className="flex items-center gap-4">
           {viewer.isAdmin && (
-            <Link href="/admin/accounts" className="underline underline-offset-2 hover:text-gold-ink">Approve accounts</Link>
+            <>
+              <Link href="/admin" className="font-semibold underline underline-offset-2 hover:text-gold-ink">Staff dashboard</Link>
+              <Link href="/admin/accounts" className="underline underline-offset-2 hover:text-gold-ink">Approve accounts</Link>
+            </>
           )}
           <form action={portalSignOut}>
             <button className="underline underline-offset-2 hover:text-gold-ink">Log out</button>
