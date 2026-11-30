@@ -40,6 +40,28 @@ export async function addAssignment(fd: FormData) {
   refresh(studentId);
 }
 
+/** Fix a posted assignment's title, instructions or due date. Tutors and staff only. */
+export async function updateAssignment(fd: FormData) {
+  const studentId = studentIdFrom(fd);
+  await requireStudentAccess(studentId, ["tutor", "admin"]);
+  const id = fd.get("assignment_id");
+  if (!isUuid(id)) throw new Error("Invalid assignment.");
+  const title = str(fd, "title", 200);
+  if (!title) throw new Error("The assignment needs a title.");
+  const due = str(fd, "due_date", 10);
+  const { error } = await db()
+    .from("assignments")
+    .update({
+      title,
+      description: str(fd, "description", 3000) || null,
+      due_date: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
+    })
+    .eq("id", id)
+    .eq("student_id", studentId);
+  if (error) throw new Error(error.message);
+  refresh(studentId);
+}
+
 export async function setAssignmentStatus(fd: FormData) {
   const studentId = studentIdFrom(fd);
   const { role } = await requireStudentAccess(studentId);

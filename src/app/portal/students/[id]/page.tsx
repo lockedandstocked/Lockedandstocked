@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { addAssignment, addComment, deleteAssignment, deleteDocument, deleteSession, logSession, setAssignmentStatus } from "@/app/portal/actions";
+import { addAssignment, addComment, deleteAssignment, deleteDocument, deleteSession, logSession, setAssignmentStatus, updateAssignment } from "@/app/portal/actions";
+import { ConfirmForm } from "@/components/portal/ConfirmForm";
 import { PortalBar } from "@/components/portal/PortalBar";
 import { UploadForm } from "@/components/portal/UploadForm";
 import { db, getViewer, isUuid, roleForStudent, roleLabel, type ViewerRole } from "@/lib/portal/access";
@@ -242,13 +243,33 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                         </form>
                       ))}
                   {isTutorSide && (
-                    <form action={deleteAssignment}>
-                      {hidden}
-                      <input type="hidden" name="assignment_id" value={a.id} />
-                      <button className="text-xs text-muted underline underline-offset-2 hover:text-red-700">Delete</button>
-                    </form>
+                    <ConfirmForm
+                      action={deleteAssignment}
+                      fields={{ student_id: id, assignment_id: a.id }}
+                      message={`Delete "${a.title}"? Its feedback will be deleted too, and the student will no longer see it. Uploaded files stay in Documents. This can't be undone.`}
+                    >
+                      <button className="border border-red-700 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[1.5px] text-red-700 transition hover:bg-red-700 hover:text-white">
+                        Delete
+                      </button>
+                    </ConfirmForm>
                   )}
                 </div>
+                {isTutorSide && (
+                  <details className="mt-3 border border-line bg-cream p-4">
+                    <summary className="cursor-pointer text-sm font-semibold">Edit assignment</summary>
+                    <form action={updateAssignment} className="mt-3 space-y-3">
+                      {hidden}
+                      <input type="hidden" name="assignment_id" value={a.id} />
+                      <input name="title" required maxLength={200} defaultValue={a.title} className="field" aria-label="Title" />
+                      <textarea name="description" rows={3} defaultValue={a.description ?? ""} className="field" placeholder="Instructions (optional)" aria-label="Instructions" />
+                      <label className="flex flex-wrap items-center gap-3 text-sm">
+                        Due date <input type="date" name="due_date" defaultValue={a.due_date ?? ""} className="field !w-auto" />
+                        <span className="text-xs text-muted">Clear it to remove the due date.</span>
+                      </label>
+                      <SmallButton>Save changes</SmallButton>
+                    </form>
+                  </details>
+                )}
                 <div className="mt-3">
                   <Thread studentId={id} comments={comments.filter((c) => c.assignment_id === a.id)} assignmentId={a.id} label="this assignment" />
                 </div>
