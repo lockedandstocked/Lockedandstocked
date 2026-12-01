@@ -40,7 +40,7 @@ export async function setStudentTutors(studentId: string, tutorIds: string[]): P
   const added = wanted.filter((t) => !current.includes(t));
   const removed = current.filter((t) => !wanted.includes(t));
 
-  const { error: probe } = await db().from("student_tutors").select("student_id", { head: true, count: "exact" }).limit(1);
+  const { error: probe } = await db().from("student_tutors").select("student_id").limit(1);
   if (missingTable(probe)) {
     // pairings.sql not run yet: one tutor still works the old way; more than one needs the new table.
     if (wanted.length > 1) throw new Error("To give a student more than one tutor, run supabase/pairings.sql in Supabase first.");

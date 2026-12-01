@@ -23,7 +23,7 @@ const statusColor: Record<string, string> = {
   inactive: "bg-zinc-200 text-zinc-600",
 };
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; city?: string; status?: string; q?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; city?: string; status?: string; q?: string; error?: string }> }) {
   const user = await getAdminUser();
   if (!user) redirect("/admin/login");
   const sp = await searchParams;
@@ -111,6 +111,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </form>
         </div>
 
+        {sp.error && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-600/40 bg-red-50 p-4 text-sm text-red-800" role="alert">
+            <span>Couldn&apos;t save: {sp.error}</span>
+            <Link href={`/admin?tab=${tab}`} className="underline underline-offset-2">Dismiss</Link>
+          </div>
+        )}
         {(students.error || tutors.error) && (
           <p className="rounded-xl border border-red-400/40 p-4 text-sm text-red-700">
             Couldn&apos;t load data: {students.error?.message ?? tutors.error?.message}. Did you run supabase/schema.sql?

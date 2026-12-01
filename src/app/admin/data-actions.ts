@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { sendPairingEmails } from "@/lib/email";
 import { setStudentTutors } from "@/lib/pairings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -21,15 +22,23 @@ export async function updateRecord(fd: FormData) {
   const staff_notes = String(fd.get("staff_notes") ?? "").slice(0, 2000) || null;
   if (!(STATUSES[table] as readonly string[]).includes(status)) throw new Error("Bad status");
 
-  const { error } = await supabaseAdmin()!.from(table).update({ status, staff_notes }).eq("id", id);
-  if (error) throw new Error(error.message);
-  if (table === "students") {
-    // A student can have several tutors. Only newly added tutors trigger pairing emails.
-    const tutorIds = fd.getAll("tutor_ids").map(String).filter((t) => UUID.test(t));
-    const added = await setStudentTutors(id, tutorIds);
-    for (const tutorId of added) await notifyPairing(id, tutorId);
+  let problem = "";
+  try {
+    const { error } = await supabaseAdmin()!.from(table).update({ status, staff_notes }).eq("id", id);
+    if (error) throw new Error(error.message);
+    if (table === "students") {
+      // A student can have several tutors. Only newly added tutors trigger pairing emails.
+      const tutorIds = fd.getAll("tutor_ids").map(String).filter((t) => UUID.test(t));
+      const added = await setStudentTutors(id, tutorIds);
+      for (const tutorId of added) await notifyPairing(id, tutorId);
+    }
+  } catch (err) {
+    console.error("Dashboard save failed", err);
+    problem = err instanceof Error ? err.message : "Something went wrong saving.";
   }
   revalidatePath("/admin");
+  // Show problems as a message on the dashboard instead of crashing the page.
+  if (problem) redirect(`/admin?tab=${table}&error=${encodeURIComponent(problem.slice(0, 300))}`);
 }
 
 /** Emails the student's family and the tutor when a new pairing is made. Never blocks the save. */
