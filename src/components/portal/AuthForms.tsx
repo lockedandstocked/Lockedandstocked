@@ -1,11 +1,60 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { forgotPassword, resetPassword, signIn, signUp, type AuthState } from "@/app/portal/auth-actions";
 import { Field, Honeypot, Input } from "@/components/forms/fields";
 
+/** Password box with a Show/Hide button so people can check what they typed. */
+function PasswordInput({
+  name,
+  autoComplete,
+  invalid,
+  value,
+  onChange,
+}: {
+  name: string;
+  autoComplete: string;
+  invalid?: boolean;
+  value?: string;
+  onChange?: (v: string) => void;
+}) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        id={name}
+        name={name}
+        type={show ? "text" : "password"}
+        autoComplete={autoComplete}
+        required
+        {...(onChange ? { value, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value) } : {})}
+        className={`field pr-20 ${invalid ? "!border-red-600" : ""}`}
+      />
+      <button
+        type="button"
+        onClick={() => setShow((v) => !v)}
+        aria-label={show ? "Hide password" : "Show password"}
+        aria-pressed={show}
+        aria-controls={name}
+        className="absolute inset-y-0 right-0 px-4 text-xs font-bold uppercase tracking-[1.5px] text-muted hover:text-fg"
+      >
+        {show ? "Hide" : "Show"}
+      </button>
+    </div>
+  );
+}
+
 const init: AuthState = {};
+
+/** Submit without React clearing what people typed when there's an error. */
+function keepValues(action: (fd: FormData) => void) {
+  return (ev: React.FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.currentTarget);
+    startTransition(() => action(fd));
+  };
+}
 
 function Submit({ pending, children }: { pending: boolean; children: React.ReactNode }) {
   return (
@@ -30,14 +79,14 @@ function Message({ state }: { state: AuthState }) {
 export function LoginForm({ next, linkError }: { next?: string; linkError?: boolean }) {
   const [state, action, pending] = useActionState(signIn, init);
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={keepValues(action)} className="space-y-5">
       <input type="hidden" name="next" value={next ?? ""} />
       {linkError && <p className="text-sm text-red-700">That link expired or was already used. Log in, or request a new reset link.</p>}
       <Field label="Email" name="email">
         <Input name="email" type="email" autoComplete="email" required />
       </Field>
       <Field label="Password" name="password">
-        <Input name="password" type="password" autoComplete="current-password" required />
+        <PasswordInput name="password" autoComplete="current-password" />
       </Field>
       <Message state={state} />
       <Submit pending={pending}>Log in</Submit>
@@ -52,6 +101,9 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
 export function SignupForm() {
   const [state, action, pending] = useActionState(signUp, init);
   const [role, setRole] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const mismatch = pw2.length > 0 && pw !== pw2;
   const e = state.errors ?? {};
   if (state.ok) {
     return (
@@ -63,7 +115,7 @@ export function SignupForm() {
     );
   }
   return (
-    <form action={action} className="relative space-y-5" noValidate>
+    <form onSubmit={keepValues(action)} className="relative space-y-5" noValidate>
       <Honeypot />
       <Field label="I am a…" name="role" error={e.role} required>
         <div className="grid gap-2 sm:grid-cols-3">
@@ -88,8 +140,16 @@ export function SignupForm() {
         <Input name="email" type="email" autoComplete="email" invalid={!!e.email} />
       </Field>
       <Field label="Password" name="password" error={e.password} required hint="At least 8 characters.">
-        <Input name="password" type="password" autoComplete="new-password" invalid={!!e.password} />
+        <PasswordInput name="password" autoComplete="new-password" invalid={!!e.password} value={pw} onChange={setPw} />
       </Field>
+      <Field label="Confirm password" name="confirm" error={pw2.length > 0 ? undefined : e.confirm} required>
+        <PasswordInput name="confirm" autoComplete="new-password" invalid={mismatch || (pw2.length === 0 && !!e.confirm)} value={pw2} onChange={setPw2} />
+      </Field>
+      {pw2.length > 0 && (
+        <p className={`-mt-3 text-xs ${mismatch ? "text-red-700" : "text-emerald-800"}`} aria-live="polite">
+          {mismatch ? "The two passwords don't match yet." : "✓ Passwords match"}
+        </p>
+      )}
       {role === "guardian" && (
         <Field label="Your student's full name(s)" name="child_names" error={e.child_names} required>
           <Input name="child_names" placeholder="e.g. Jordan Smith" invalid={!!e.child_names} />
@@ -124,7 +184,7 @@ export function SignupForm() {
 export function ForgotForm() {
   const [state, action, pending] = useActionState(forgotPassword, init);
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={keepValues(action)} className="space-y-5">
       <Field label="Email" name="email">
         <Input name="email" type="email" autoComplete="email" required />
       </Field>
@@ -140,12 +200,12 @@ export function ForgotForm() {
 export function ResetForm() {
   const [state, action, pending] = useActionState(resetPassword, init);
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={keepValues(action)} className="space-y-5">
       <Field label="New password" name="password" hint="At least 8 characters.">
-        <Input name="password" type="password" autoComplete="new-password" required />
+        <PasswordInput name="password" autoComplete="new-password" />
       </Field>
       <Field label="Confirm new password" name="confirm">
-        <Input name="confirm" type="password" autoComplete="new-password" required />
+        <PasswordInput name="confirm" autoComplete="new-password" />
       </Field>
       <Message state={state} />
       <Submit pending={pending}>Save new password</Submit>

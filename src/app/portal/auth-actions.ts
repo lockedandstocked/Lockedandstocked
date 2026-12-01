@@ -29,6 +29,7 @@ export async function signUp(_prev: AuthState, fd: FormData): Promise<AuthState>
   if (!full_name) errors.full_name = "Required";
   if (!EMAIL.test(email)) errors.email = "Enter a valid email";
   if (password.length < 8) errors.password = "Use at least 8 characters";
+  if (password !== fd.get("confirm")) errors.confirm = "The two passwords don't match";
   if (!["student", "guardian", "tutor"].includes(role)) errors.role = "Choose one";
   if (role === "guardian" && !str(fd, "child_names")) errors.child_names = "Tell us which student(s) you're the parent or guardian of";
   if (role === "student" && fd.get("age_ok") !== "on") errors.age_ok = "The portal is for students 13 and older";
