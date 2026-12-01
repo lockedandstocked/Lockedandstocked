@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminUser } from "@/lib/supabase/server";
 import { signOut } from "./auth-actions";
-import { AddStudentForm, AddTutorForm, DeleteButton } from "./AdminForms";
+import { listPairs } from "@/lib/pairings";
+import { AddStudentForm, AddTutorForm, DeleteButton, TutorPicker } from "./AdminForms";
 import { updateRecord } from "./data-actions";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
@@ -36,6 +37,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const allStudents = (students.data ?? []) as Row[];
   const allTutors = (tutors.data ?? []) as Row[];
   const tutorName = new Map(allTutors.map((t) => [t.id as string, `${t.first_name} ${t.last_name}`]));
+  const pairs = await listPairs();
+  const tutorsOf = (studentId: string) => pairs.filter((p) => p.student_id === studentId).map((p) => p.tutor_id);
+  const studentCount = (tutorId: string) => pairs.filter((p) => p.tutor_id === tutorId).length;
+  const tutorOptions = allTutors.map((t) => ({ id: t.id as string, name: `${t.first_name} ${t.last_name} · ${t.city}` }));
 
   let rows = tab === "students" ? allStudents : allTutors;
   if (sp.city) rows = rows.filter((r) => r.city === sp.city);
@@ -49,7 +54,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     { label: "Students", value: allStudents.length },
     { label: "New students", value: allStudents.filter((s) => s.status === "new").length },
     { label: "Tutors", value: allTutors.length },
-    { label: "Active matches", value: allStudents.filter((s) => s.assigned_tutor && ["matched", "active"].includes(s.status as string)).length },
+    { label: "Active matches", value: allStudents.filter((s) => tutorsOf(s.id as string).length > 0 && ["matched", "active"].includes(s.status as string)).length },
   ];
   const statuses = tab === "students" ? ["new", "contacted", "matched", "active", "waitlist", "inactive"] : ["new", "contacted", "onboarded", "active", "waitlist", "inactive"];
   const qs = (patch: Record<string, string | undefined>) => {
@@ -118,7 +123,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </p>
 
         {tab === "students" ? (
-          <AddStudentForm tutors={allTutors.map((t) => ({ id: t.id as string, name: `${t.first_name} ${t.last_name} · ${t.city}` }))} />
+          <AddStudentForm tutors={tutorOptions} />
         ) : (
           <AddTutorForm />
         )}
@@ -136,7 +141,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   {tab === "students" ? `Grade ${r.grade}` : (r.school as string)} · {r.city as string}
                 </span>
                 <span className="text-sm text-muted">{(r.programs as string[]).join(", ")}</span>
-                {tab === "students" && r.assigned_tutor && <span className="text-sm text-violet-800">↔ {tutorName.get(r.assigned_tutor as string)}</span>}
+                {tab === "students" && tutorsOf(r.id as string).length > 0 && (
+                  <span className="text-sm text-violet-800">↔ {tutorsOf(r.id as string).map((t) => tutorName.get(t)).join(", ")}</span>
+                )}
+                {tab === "tutors" && studentCount(r.id as string) > 0 && (
+                  <span className="text-sm text-violet-800">↔ {studentCount(r.id as string)} student{studentCount(r.id as string) === 1 ? "" : "s"}</span>
+                )}
                 <span className="ml-auto text-xs text-muted">{new Date(r.created_at as string).toLocaleDateString()}</span>
               </summary>
               <div className="grid gap-6 border-t border-line p-4 md:grid-cols-2">
@@ -151,6 +161,17 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     ))}
                 </dl>
                 <form action={updateRecord} className="space-y-3">
+                  {tab === "tutors" && (
+                    <div className="text-sm">
+                      <p className="text-xs uppercase tracking-wider text-muted">Paired students</p>
+                      <p className="mt-1">
+                        {pairs.filter((p) => p.tutor_id === r.id).map((p) => {
+                          const st = allStudents.find((s) => s.id === p.student_id);
+                          return st ? `${st.student_first_name} ${st.student_last_name}` : null;
+                        }).filter(Boolean).join(", ") || "None yet. Pair them from a student's row."}
+                      </p>
+                    </div>
+                  )}
                   <input type="hidden" name="table" value={tab} />
                   <input type="hidden" name="id" value={r.id as string} />
                   <label className="block text-xs uppercase tracking-wider text-muted">Status</label>
@@ -159,15 +180,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   </select>
                   {tab === "students" && (
                     <>
-                      <label className="block text-xs uppercase tracking-wider text-muted">Matched tutor</label>
-                      <select name="assigned_tutor" defaultValue={(r.assigned_tutor as string) ?? ""} className="field">
-                        <option value="">Not matched</option>
-                        {allTutors.map((t) => (
-                          <option key={t.id as string} value={t.id as string}>
-                            {t.first_name as string} {t.last_name as string} · {t.city as string}
-                          </option>
-                        ))}
-                      </select>
+                      <label className="block text-xs uppercase tracking-wider text-muted">Matched tutors</label>
+                      <TutorPicker tutors={tutorOptions} selected={tutorsOf(r.id as string)} />
                     </>
                   )}
                   <label className="block text-xs uppercase tracking-wider text-muted">Staff notes</label>

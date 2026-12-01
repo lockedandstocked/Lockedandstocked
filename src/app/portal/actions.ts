@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db, DOCS_BUCKET, isUuid, requireStudentAccess, roleLabel } from "@/lib/portal/access";
+import { listPairs } from "@/lib/pairings";
 
 const BUCKET = DOCS_BUCKET;
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -176,10 +177,10 @@ export async function logSession(fd: FormData) {
   const minutes = Number(str(fd, "minutes", 4));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Pick the session date.");
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) throw new Error("Minutes must be between 1 and 600.");
-  const { data: student } = await db().from("students").select("assigned_tutor").eq("id", studentId).maybeSingle();
+  const pairs = await listPairs({ studentIds: [studentId] });
   const { error } = await db().from("tutoring_sessions").insert({
     student_id: studentId,
-    tutor_id: viewer.profile?.tutor_id ?? student?.assigned_tutor ?? null,
+    tutor_id: viewer.profile?.tutor_id ?? pairs[0]?.tutor_id ?? null,
     logged_by: viewer.userId,
     logged_by_name: viewer.name,
     session_date: date,

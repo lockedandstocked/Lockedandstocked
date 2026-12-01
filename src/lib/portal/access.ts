@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { listPairs } from "@/lib/pairings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isAdminEmail, supabaseAuth } from "@/lib/supabase/server";
 
@@ -77,8 +78,7 @@ export async function accessibleStudentIds(v: Viewer): Promise<string[] | "all">
     return (data ?? []).map((r) => r.student_id as string);
   }
   if (p.role === "tutor" && p.tutor_id) {
-    const { data } = await db().from("students").select("id").eq("assigned_tutor", p.tutor_id);
-    return (data ?? []).map((r) => r.id as string);
+    return (await listPairs({ tutorId: p.tutor_id })).map((r) => r.student_id);
   }
   return [];
 }

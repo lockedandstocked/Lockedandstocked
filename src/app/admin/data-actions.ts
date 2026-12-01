@@ -2,8 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { sendPairingEmails } from "@/lib/email";
+import { setStudentTutors } from "@/lib/pairings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminUser } from "@/lib/supabase/server";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const STATUSES = {
   students: ["new", "contacted", "matched", "active", "waitlist", "inactive"],
@@ -18,19 +21,13 @@ export async function updateRecord(fd: FormData) {
   const staff_notes = String(fd.get("staff_notes") ?? "").slice(0, 2000) || null;
   if (!(STATUSES[table] as readonly string[]).includes(status)) throw new Error("Bad status");
 
-  const patch: Record<string, unknown> = { status, staff_notes };
-  let previousTutor: string | null = null;
-  if (table === "students") {
-    patch.assigned_tutor = String(fd.get("assigned_tutor") ?? "") || null;
-    const { data } = await supabaseAdmin()!.from("students").select("assigned_tutor").eq("id", id).maybeSingle();
-    previousTutor = (data?.assigned_tutor as string | null) ?? null;
-  }
-
-  const { error } = await supabaseAdmin()!.from(table).update(patch).eq("id", id);
+  const { error } = await supabaseAdmin()!.from(table).update({ status, staff_notes }).eq("id", id);
   if (error) throw new Error(error.message);
-  // Only email when the student gets a new (different) tutor, not on every save.
-  if (table === "students" && patch.assigned_tutor && patch.assigned_tutor !== previousTutor) {
-    await notifyPairing(id, patch.assigned_tutor as string);
+  if (table === "students") {
+    // A student can have several tutors. Only newly added tutors trigger pairing emails.
+    const tutorIds = fd.getAll("tutor_ids").map(String).filter((t) => UUID.test(t));
+    const added = await setStudentTutors(id, tutorIds);
+    for (const tutorId of added) await notifyPairing(id, tutorId);
   }
   revalidatePath("/admin");
 }
@@ -50,7 +47,6 @@ async function notifyPairing(studentId: string, tutorId: string) {
 export type AddState = { ok?: boolean; message?: string };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const val = (fd: FormData, k: string, max = 300) => {
   const v = fd.get(k);
   return typeof v === "string" ? v.trim().slice(0, max) : "";
@@ -69,7 +65,7 @@ export async function addStudent(_prev: AddState, fd: FormData): Promise<AddStat
   if (studentEmail && !EMAIL.test(studentEmail)) return { message: "Student email doesn't look right." };
   const programs = fd.getAll("programs").map(String).filter((p) => ["tutoring", "mentorship", "boarding", "summer"].includes(p));
   const submittedBy = val(fd, "submitted_by", 10);
-  const tutor = val(fd, "assigned_tutor", 40);
+  const tutorIds = fd.getAll("tutor_ids").map(String).filter((t) => UUID.test(t));
   const { data: created, error } = await supabaseAdmin()!.from("students").insert({
     submitted_by: ["parent", "student", "school"].includes(submittedBy) ? submittedBy : "parent",
     student_first_name: first,
@@ -84,14 +80,21 @@ export async function addStudent(_prev: AddState, fd: FormData): Promise<AddStat
     guardian_phone: val(fd, "guardian_phone", 40) || null,
     student_email: studentEmail || null,
     guardian_consent: fd.get("guardian_consent") === "on",
-    assigned_tutor: UUID.test(tutor) ? tutor : null,
-    status: UUID.test(tutor) ? "matched" : "new",
+    status: tutorIds.length ? "matched" : "new",
     staff_notes: ["Added manually by staff.", val(fd, "staff_notes", 2000)].filter(Boolean).join(" "),
   }).select("id").single();
   if (error) return { message: error.message };
-  if (UUID.test(tutor) && created) await notifyPairing(created.id as string, tutor);
+  if (created && tutorIds.length) {
+    try {
+      const added = await setStudentTutors(created.id as string, tutorIds);
+      for (const tutorId of added) await notifyPairing(created.id as string, tutorId);
+    } catch (err) {
+      revalidatePath("/admin");
+      return { message: `Added ${first} ${last}, but couldn't save the tutors: ${err instanceof Error ? err.message : "unknown error"}` };
+    }
+  }
   revalidatePath("/admin");
-  return { ok: true, message: `Added ${first} ${last}${UUID.test(tutor) ? " and emailed the pairing" : ""}.` };
+  return { ok: true, message: `Added ${first} ${last}${tutorIds.length ? " and emailed the pairing" : ""}.` };
 }
 
 export async function addTutor(_prev: AddState, fd: FormData): Promise<AddState> {

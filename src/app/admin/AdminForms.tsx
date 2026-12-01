@@ -24,6 +24,22 @@ function Programs() {
   );
 }
 
+/** Checkbox list for pairing a student with one or more tutors. */
+export function TutorPicker({ tutors, selected }: { tutors: { id: string; name: string }[]; selected: string[] }) {
+  if (tutors.length === 0) return <p className="text-sm text-muted">No tutors yet. Add one on the Tutors tab.</p>;
+  return (
+    <fieldset className="max-h-48 space-y-1 overflow-y-auto border border-line bg-white p-3">
+      <legend className="px-1 text-xs uppercase tracking-wider text-muted">Tutors (pick one or more)</legend>
+      {tutors.map((t) => (
+        <label key={t.id} className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="tutor_ids" value={t.id} defaultChecked={selected.includes(t.id)} className="accent-[#161616]" />
+          {t.name}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 function Status({ state }: { state: AddState }) {
   if (!state.message) return null;
   return <p className={`text-sm ${state.ok ? "text-emerald-800" : "text-red-700"}`}>{state.message}</p>;
@@ -66,10 +82,9 @@ export function AddStudentForm({ tutors }: { tutors: { id: string; name: string 
         </select>
         <div className="sm:col-span-2"><Programs /></div>
         <input name="subjects" placeholder="Subjects or goals" className="field sm:col-span-2" />
-        <select name="assigned_tutor" defaultValue="" className="field sm:col-span-2" aria-label="Tutor">
-          <option value="">No tutor yet</option>
-          {tutors.map((t) => <option key={t.id} value={t.id}>Pair with: {t.name}</option>)}
-        </select>
+        <div className="sm:col-span-2">
+          <TutorPicker tutors={tutors} selected={[]} />
+        </div>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <input type="checkbox" name="guardian_consent" className="accent-[#161616]" /> Parent/guardian has agreed to be contacted
         </label>

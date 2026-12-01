@@ -29,7 +29,7 @@ Without Supabase keys, forms still work locally but only print to the terminal.
 
 ## One-time setup
 
-1. **Supabase:** create a project → SQL Editor → paste `supabase/schema.sql` → Run.
+1. **Supabase:** create a project → SQL Editor → run `supabase/schema.sql`, then `supabase/portal.sql`, then `supabase/pairings.sql` (each: paste → Run).
    Copy the URL, anon key and service-role key from Project Settings → API into `.env.local`.
    Authentication → URL Configuration: set Site URL to `https://lockedandstocked.com`
    and add `http://localhost:3000/auth/callback` and `https://lockedandstocked.com/auth/callback` as redirect URLs.

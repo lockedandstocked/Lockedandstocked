@@ -6,6 +6,7 @@ import { ConfirmForm } from "@/components/portal/ConfirmForm";
 import { PortalBar } from "@/components/portal/PortalBar";
 import { UploadForm } from "@/components/portal/UploadForm";
 import { db, getViewer, isUuid, roleForStudent, roleLabel, type ViewerRole } from "@/lib/portal/access";
+import { listPairs } from "@/lib/pairings";
 
 export const metadata: Metadata = { title: "Student", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -23,9 +24,8 @@ type Student = {
   guardian_name: string;
   guardian_email: string;
   guardian_phone: string | null;
-  assigned_tutor: string | null;
 };
-type Tutor = { first_name: string; last_name: string; email: string; school: string };
+type Tutor = { id: string; first_name: string; last_name: string; email: string; school: string };
 type Assignment = { id: string; title: string; description: string | null; due_date: string | null; status: string; created_by_name: string | null; created_at: string };
 type Doc = { id: string; file_name: string; kind: string; size_bytes: number | null; uploader_name: string | null; uploaded_by: string | null; assignment_id: string | null; created_at: string };
 type Comment = { id: string; body: string; author_name: string; author_role: ViewerRole; document_id: string | null; assignment_id: string | null; created_at: string };
@@ -110,16 +110,17 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const { data: student } = await client.from("students").select("*").eq("id", id).maybeSingle<Student>();
   if (!student) notFound();
 
+  const tutorIds = (await listPairs({ studentIds: [id] })).map((p) => p.tutor_id);
   const [tutorRes, aRes, dRes, cRes, sRes] = await Promise.all([
-    student.assigned_tutor
-      ? client.from("tutors").select("first_name, last_name, email, school").eq("id", student.assigned_tutor).maybeSingle<Tutor>()
-      : Promise.resolve({ data: null }),
+    tutorIds.length
+      ? client.from("tutors").select("id, first_name, last_name, email, school").in("id", tutorIds)
+      : Promise.resolve({ data: [] as Tutor[] }),
     client.from("assignments").select("*").eq("student_id", id).order("created_at", { ascending: false }),
     client.from("documents").select("*").eq("student_id", id).order("created_at", { ascending: false }),
     client.from("comments").select("*").eq("student_id", id).order("created_at"),
     client.from("tutoring_sessions").select("*").eq("student_id", id).order("session_date", { ascending: false }),
   ]);
-  const tutor = tutorRes.data as Tutor | null;
+  const tutors = ((tutorRes.data ?? []) as Tutor[]).sort((a, b) => tutorIds.indexOf(a.id) - tutorIds.indexOf(b.id));
   const assignments = (aRes.data ?? []) as Assignment[];
   const docs = (dRes.data ?? []) as Doc[];
   const comments = (cRes.data ?? []) as Comment[];
@@ -151,15 +152,19 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         <Section title="Pairing">
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[2px] text-muted">Tutor / mentor</p>
-              {tutor ? (
-                <>
-                  <p className="mt-1 text-lg font-semibold">{tutor.first_name} {tutor.last_name}</p>
-                  <p className="text-sm text-muted">{tutor.school}</p>
-                  <a href={`mailto:${tutor.email}`} className="text-sm underline underline-offset-2">{tutor.email}</a>
-                </>
+              <p className="text-xs font-bold uppercase tracking-[2px] text-muted">{tutors.length > 1 ? "Tutors / mentors" : "Tutor / mentor"}</p>
+              {tutors.length ? (
+                <ul className="space-y-3">
+                  {tutors.map((t) => (
+                    <li key={t.id}>
+                      <p className="mt-1 text-lg font-semibold">{t.first_name} {t.last_name}</p>
+                      <p className="text-sm text-muted">{t.school}</p>
+                      <a href={`mailto:${t.email}`} className="text-sm underline underline-offset-2">{t.email}</a>
+                    </li>
+                  ))}
+                </ul>
               ) : (
-                <p className="mt-1 text-muted">Not paired yet. Our team will match you soon.</p>
+                <p className="mt-1 text-muted">{isTutorSide ? "No tutor paired yet." : "Not paired yet. Our team will match you soon."}</p>
               )}
             </div>
             <div>
